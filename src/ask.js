@@ -9,19 +9,51 @@ const client = new OpenAI({
   baseURL: "https://api.groq.com/openai/v1",
 });
 
+const menuTool = {
+  type: "function",
+  name: "getMenu",
+  description: "Get the current menu items for Namaste Eats Restaurant",
+  parameters: {
+    type: "object",
+    properties: {},
+  },
+};
+
+const availableFunctions = { getMenu };
+
 const config = {
   model: "openai/gpt-oss-120b",
   instructions:
     "You are a helpful assistant that helps answer questions about Namaste Eats Restaurant.",
+  tools: [{ type: "browser_search" }, menuTool],
 };
 
 const question = process.argv[2] ?? "What is the cost of Paneer Roll at Namaste Eats?";
-const menuItems = await getMenu();
-const input = question + "\n\nMenu Items:\n" + JSON.stringify(menuItems);
+const input = [{ role: "user", content: question }];
 
-const response = await client.responses.create({
+let response = await client.responses.create({
   ...config,
   input: input,
 });
+
+let functionCalls = response.output.filter((item) => item.type === "function_call");
+
+while (functionCalls.length > 0) {
+  for (const call of functionCalls) {
+    const result = await availableFunctions[call.name]();
+    input.push(call, {
+      type: "function_call_output",
+      call_id: call.call_id,
+      output: JSON.stringify(result),
+    });
+  }
+
+  response = await client.responses.create({
+    ...config,
+    input: input,
+  });
+
+  functionCalls = response.output.filter((item) => item.type === "function_call");
+}
 
 console.log(response.output_text);
