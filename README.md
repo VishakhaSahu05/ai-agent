@@ -3,10 +3,11 @@
 **AI Agent = Intelligence (LLM) + Action (Tools)**
 
 A simple AI agent in Node.js that answers questions about **Namaste Eats Restaurant**.
-It uses an LLM on [Groq](https://console.groq.com) and three tools:
+It uses an LLM on [Groq](https://console.groq.com) and four tools:
 
 - **`getMenu`**: a custom function that returns the restaurant menu (function calling)
 - **`getStock`**: a custom function that returns how much of each item is in stock
+- **`getRestaurantInfo`**: a custom function that returns basic info – address, phone, opening hours, delivery and payment methods
 - **`browser_search`**: Groq's built-in web search for live information
 
 The AI decides by itself which tool to use, or whether it needs one at all.
@@ -14,7 +15,7 @@ The AI decides by itself which tool to use, or whether it needs one at all.
 There are two scripts:
 
 - **`src/ask.js`**: the first version, with `getMenu` and web search
-- **`src/agent.js`**: the full agent, with `getMenu`, `getStock` and web search. If an item is out of stock, it suggests a similar item that is in stock.
+- **`src/agent.js`**: the full agent, with `getMenu`, `getStock`, `getRestaurantInfo` and web search. If an item is out of stock, it suggests a similar item that is in stock.
 
 ## Examples (`src/agent.js`)
 
@@ -22,6 +23,8 @@ There are two scripts:
 |---|---|---|
 | Can I order a Paneer Roll? | `getMenu`, `getStock` | Yes! The Paneer Roll is in stock (25 available). It's priced at ₹120. |
 | Can I order Chicken Biryani? | `getMenu`, `getStock` | Chicken Biryani is currently out of stock. You might enjoy our Veg Biryani (₹180) instead. |
+| What time does Namaste Eats open and close? | `getRestaurantInfo` | Namaste Eats is open from 11:00 AM to 11:00 PM. |
+| Do you deliver, and can I pay by UPI? | `getRestaurantInfo` | Yes, we deliver within a 5 km radius (minimum order ₹199). You can pay by UPI, cash or card. |
 | What is today's weather in Delhi? | `browser_search` | Live weather from the web |
 | Hi | none | Hello! How can I assist you today? |
 
@@ -54,6 +57,7 @@ node src/agent.js
 
 # your own question
 node src/agent.js "Can I order Gulab Jamun?"
+node src/agent.js "Do you deliver, and what are your timings?"
 node src/agent.js "What is today's petrol price in Delhi?"
 
 # first version (menu + web search only)
@@ -63,7 +67,7 @@ node src/ask.js "Is Chicken Biryani veg?"
 ## How it works (agent loop)
 
 1. `src/agent.js` sends the question to the LLM with the list of tools.
-2. If the LLM asks for `getMenu` or `getStock`, the code runs that function and sends the result back.
+2. If the LLM asks for `getMenu`, `getStock` or `getRestaurantInfo`, the code runs that function and sends the result back.
 3. Steps 1–2 repeat until the LLM has everything it needs.
 4. Web search runs on Groq's side, so no extra code is needed.
 5. The LLM writes the final answer using the tool results.
@@ -73,8 +77,9 @@ node src/ask.js "Is Chicken Biryani veg?"
 ```
 ai-agent/
 ├── src/
-│   ├── agent.js    # full agent: menu, stock and web search tools + agent loop
+│   ├── agent.js    # full agent: menu, stock, info and web search tools + agent loop
 │   ├── ask.js      # first version: menu and web search tools
+│   ├── info.js     # getRestaurantInfo() – hard-coded restaurant info
 │   ├── menu.js     # getMenu() – hard-coded sample menu
 │   └── stock.js    # getStock() – hard-coded sample stock
 ├── .env            # GROQ_API_KEY (not committed)
@@ -82,7 +87,7 @@ ai-agent/
 └── package.json
 ```
 
-> The menu in `src/menu.js` and the stock in `src/stock.js` are sample data for learning.
+> The menu, stock and restaurant info (address, phone) in `src/menu.js`, `src/stock.js` and `src/info.js` are sample data for learning.
 
 ## Learning steps
 
@@ -100,3 +105,4 @@ ai-agent/
 - Added a hard-coded stock list in `src/stock.js`
 - Created `src/agent.js` with `getMenu`, `getStock` and web search tools
 - Updated the instructions so the agent checks stock and suggests other items
+- Added a `getRestaurantInfo` tool in `src/info.js` for address, timings, delivery and payment info
