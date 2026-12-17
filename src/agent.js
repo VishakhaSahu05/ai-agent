@@ -2,6 +2,7 @@ import OpenAI from "openai";
 import dotenv from "dotenv";
 import { getMenu } from "./menu.js";
 import { getStock } from "./stock.js";
+import { getRestaurantInfo } from "./info.js";
 
 dotenv.config();
 
@@ -30,7 +31,18 @@ const stockTool = {
   },
 };
 
-const availableFunctions = { getMenu, getStock };
+const infoTool = {
+  type: "function",
+  name: "getRestaurantInfo",
+  description:
+    "Get basic info about Namaste Eats Restaurant: address, phone, opening hours, delivery, dine-in, takeaway and payment methods",
+  parameters: {
+    type: "object",
+    properties: {},
+  },
+};
+
+const availableFunctions = { getMenu, getStock, getRestaurantInfo };
 
 const config = {
   model: "openai/gpt-oss-120b",
@@ -39,8 +51,9 @@ const config = {
     "Use the getMenu tool for menu items and prices. " +
     "Use the getStock tool to check if an item is in stock before saying it is available. " +
     "If an item is out of stock, tell the customer and suggest a similar item that is in stock. " +
+    "Use the getRestaurantInfo tool for address, phone, opening hours, delivery and payment questions. " +
     "For questions that need live information, like weather or news, use web search.",
-  tools: [{ type: "browser_search" }, menuTool, stockTool],
+  tools: [{ type: "browser_search" }, menuTool, stockTool, infoTool],
 };
 
 const question = process.argv[2] ?? "Can I order a Paneer Roll at Namaste Eats?";
